@@ -21,12 +21,12 @@ export const HandpanDiagram = (): ReactNode => {
   const zones = layoutHandpanZones(CX, CY, SHELL_RADIUS, config);
 
   return (
-    <section className="p-4" aria-label="Diagrama de Handpan">
+    <section className="px-4 pb-6" aria-label="Diagrama de Handpan">
       <svg
         viewBox={`0 0 ${VIEW} ${VIEW}`}
         role="img"
         aria-label={`Diagrama de ${config.name}`}
-        className="mx-auto block w-52 h-auto max-w-full"
+        className="mx-auto block w-44 h-auto max-w-full"
       >
         <circle
           cx={CX}

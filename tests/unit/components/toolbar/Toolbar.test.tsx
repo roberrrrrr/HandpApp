@@ -3,24 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { Toolbar } from '@/components/toolbar/Toolbar';
 import { useScoreStore } from '@/store/useScoreStore';
 import { defaultScore } from '@/lib/default-score';
-import type { Score } from '@/types/score';
-
-const TS: [number, number] = [4, 4];
-
-const customScore: Score = {
-  ...defaultScore,
-  measures: [
-    { id: 'm0', timeSignature: TS, notes: [] },
-    {
-      id: 'mLast',
-      timeSignature: TS,
-      notes: [
-        { id: 'n-a', zoneId: 1, hand: 'R', duration: 'q' },
-        { id: 'n-b', zoneId: 2, hand: 'L', duration: '8' },
-      ],
-    },
-  ],
-};
 
 describe('components/toolbar/Toolbar', () => {
   beforeEach(() => {
@@ -60,36 +42,6 @@ describe('components/toolbar/Toolbar', () => {
     render(<Toolbar />);
     fireEvent.click(screen.getByRole('button', { name: 'Slap' }));
     expect(useScoreStore.getState().strikeMode).toBe('slap');
-  });
-
-  it('lists the notes of the last measure (T027)', () => {
-    useScoreStore.setState({ score: customScore });
-    render(<Toolbar />);
-    expect(screen.getByRole('button', { name: 'Alternar mano (n-a)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Eliminar nota (n-b)' })).toBeTruthy();
-  });
-
-  it('toggles a note hand in place (T027)', () => {
-    useScoreStore.setState({ score: customScore });
-    render(<Toolbar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Alternar mano (n-a)' }));
-    const note = useScoreStore
-      .getState()
-      .score.measures.find((m) => m.id === 'mLast')!
-      .notes.find((n) => n.id === 'n-a')!;
-    expect(note.hand).toBe('L');
-  });
-
-  it('removes a note (T027)', () => {
-    useScoreStore.setState({ score: customScore });
-    render(<Toolbar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar nota (n-a)' }));
-    const remaining = useScoreStore
-      .getState()
-      .score.measures.find((m) => m.id === 'mLast')!
-      .notes;
-    expect(remaining.some((n) => n.id === 'n-a')).toBe(false);
-    expect(remaining.length).toBe(1);
   });
 
   it('changes the current measure time signature (T029)', () => {

@@ -42,6 +42,7 @@ export const measureUsedBeats = (measure: Readonly<Measure>): number =>
   notesUsedBeats(measure.notes);
 
 const EPSILON = 1e-9;
+export { EPSILON };
 
 /**
  * Remaining beats in a measure (capacity - used). Returns a negative number

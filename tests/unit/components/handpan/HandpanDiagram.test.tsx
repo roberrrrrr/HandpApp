@@ -24,17 +24,15 @@ describe('components/handpan/HandpanDiagram', () => {
     ).toBe(defaultHandpanConfig.notes.length + 1);
   });
 
-  it('appends a note to the current measure when a zone is clicked (T023)', () => {
+  it('adds a note when a zone is clicked; overfill auto-advances to a new measure (T023)', () => {
     render(<HandpanDiagram />);
-    const before = useScoreStore.getState().score.measures.at(-1)!.notes
-      .length;
+    // defaultScore's last measure is a full 4/4 whole note, so a new quarter
+    // note must start a fresh measure instead of overfilling the stave.
+    const before = useScoreStore.getState().score.measures.length;
     fireEvent.click(screen.getByText('A2')); // zoneId 1
-    const after = useScoreStore.getState().score.measures.at(-1)!.notes
-      .length;
-    expect(after).toBe(before + 1);
-    const note = useScoreStore.getState().score.measures.at(-1)!.notes.at(
-      -1
-    )!;
+    const { score } = useScoreStore.getState();
+    expect(score.measures.length).toBe(before + 1);
+    const note = score.measures.at(-1)!.notes.at(-1)!;
     expect(note.zoneId).toBe(1);
     expect(note.hand).toBe('R');
   });
@@ -78,6 +76,6 @@ describe('components/handpan/HandpanDiagram', () => {
     render(<HandpanDiagram />);
     const svg = screen.getByRole('img');
     expect(svg.getAttribute('viewBox')).toBe('0 0 220 220');
-    expect(svg.getAttribute('class')).toContain('w-52');
+    expect(svg.getAttribute('class')).toContain('w-44');
   });
 });

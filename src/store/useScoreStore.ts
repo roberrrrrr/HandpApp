@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { DurationType, HandType, Score, ScoreNote, StrikeMode } from '@/types/score';
+import type { DurationType, HandType, Measure, Score, ScoreNote, StrikeMode } from '@/types/score';
 import { defaultScore, buildNote } from '@/lib/default-score';
+import { beatsFor, measureCapacity, measureUsedBeats, EPSILON } from '@/core/math/beats';
 
 interface ScoreState {
   score: Score;
@@ -43,6 +44,25 @@ export const useScoreStore = create<ScoreState>()((set) => ({
         state.activeDuration,
         state.strikeMode
       );
+      const overfills =
+        measureUsedBeats(last) + beatsFor(note.duration) >
+        measureCapacity(last.timeSignature) + EPSILON;
+      if (overfills) {
+        // Auto-advance: the current measure is full (per its time signature),
+        // so start a new measure with the same signature and place the note
+        // there. This is what makes the stave wrap onto new lines.
+        const nextMeasure: Measure = {
+          id: `m-${crypto.randomUUID()}`,
+          timeSignature: [last.timeSignature[0], last.timeSignature[1]],
+          notes: [note],
+        };
+        return {
+          score: {
+            ...state.score,
+            measures: [...state.score.measures, nextMeasure],
+          },
+        };
+      }
       return {
         score: {
           ...state.score,

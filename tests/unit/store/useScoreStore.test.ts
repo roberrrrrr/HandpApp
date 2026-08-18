@@ -18,12 +18,35 @@ describe('store/useScoreStore', () => {
     expect(score.measures.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('appends a note to the last measure on addNote', () => {
-    const { addNote } = useScoreStore.getState();
-    const before = useScoreStore.getState().score.measures.at(-1)!.notes.length;
-    addNote(3);
-    const after = useScoreStore.getState().score.measures.at(-1)!.notes.length;
-    expect(after).toBe(before + 1);
+  it('appends a note to the last measure while it still has room', () => {
+    useScoreStore.setState({
+      score: {
+        ...defaultScore,
+        measures: [
+          {
+            id: 'm-space',
+            timeSignature: [4, 4],
+            notes: [{ id: 'n-x', zoneId: 1, hand: 'R', duration: 'q' }],
+          },
+        ],
+      },
+    });
+    useScoreStore.getState().addNote(3);
+    const last = useScoreStore.getState().score.measures.at(-1)!;
+    expect(last.id).toBe('m-space');
+    expect(last.notes.length).toBe(2);
+  });
+
+  it('auto-advances to a new measure when the last one would overfill', () => {
+    // defaultScore's last measure holds a whole note (exactly full 4/4).
+    const before = useScoreStore.getState().score.measures.length;
+    useScoreStore.getState().addNote(3);
+    const { score } = useScoreStore.getState();
+    expect(score.measures.length).toBe(before + 1);
+    const last = score.measures.at(-1)!;
+    expect(last.notes.length).toBe(1);
+    expect(last.notes[0]?.zoneId).toBe(3);
+    expect(last.timeSignature).toEqual([4, 4]);
   });
 
   it('removes a note by id on removeNote', () => {

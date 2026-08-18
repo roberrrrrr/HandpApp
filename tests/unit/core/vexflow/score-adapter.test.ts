@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Annotation, Stave, StaveNote } from 'vexflow';
-import type { ScoreNote } from '@/types/score';
+import type { Score, ScoreNote } from '@/types/score';
 import type { HandpanConfig } from '@/types/handpan';
 import { defaultHandpanConfig } from '@/lib/default-handpan';
 import { defaultScore } from '@/lib/default-score';
@@ -17,6 +17,8 @@ import {
   flattenScoreNotes,
   createStave,
   renderScore,
+  renderScoreLines,
+  renderScorePage,
 } from '@/core/vexflow/score-adapter';
 
 const makeNote = (overrides: Partial<ScoreNote> = {}): ScoreNote => ({
@@ -166,6 +168,89 @@ describe('core/vexflow/score-adapter', () => {
       const svg = container.querySelector('svg');
       expect(svg).not.toBeNull();
       expect(svg?.hasChildNodes()).toBe(true);
+    });
+  });
+
+  describe('renderScoreLines', () => {
+    it('renders a single line for the seeded default score', () => {
+      const container = document.createElement('div');
+      container.innerHTML = '<span>stale</span>';
+      renderScoreLines(defaultScore, container, { width: 600 });
+      expect(container.querySelector('span')).toBeNull();
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      // 1 line -> height = 1 * 130 + 10 = 140.
+      expect(svg?.getAttribute('height')).toBe('140');
+    });
+
+    it('stacks a second stave line when measures exceed the line capacity', () => {
+      const measures: Score['measures'] = Array.from({ length: 5 }, (_, i) => ({
+        id: `m-${i}`,
+        timeSignature: [4, 4] as [number, number],
+        notes: [],
+      }));
+      const score: Score = { ...defaultScore, measures };
+      const container = document.createElement('div');
+      renderScoreLines(score, container, { width: 600 });
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      // 2 lines -> height = 2 * 130 + 10 = 270.
+      expect(svg?.getAttribute('height')).toBe('270');
+    });
+  });
+
+  describe('renderScorePage', () => {
+    it('clears stale markup before rendering a page', () => {
+      const container = document.createElement('div');
+      container.innerHTML = '<span>stale</span>';
+      renderScorePage(defaultScore, container, 0, { width: 600 });
+      expect(container.querySelector('span')).toBeNull();
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expect(svg?.hasChildNodes()).toBe(true);
+    });
+
+    it('renders a fixed-height sheet with all 12 staves even when mostly empty', () => {
+      // defaultScore spans a single line, but the sheet must always show all
+      // 12 staves so the blank rows are visible from the start.
+      const container = document.createElement('div');
+      renderScorePage(defaultScore, container, 0, { width: 600 });
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      // 12 staves -> fixed height = 12 * 130 + 10 = 1570 regardless of content.
+      expect(svg?.getAttribute('height')).toBe('1570');
+    });
+
+    it('renders a fully blank sheet for an empty score', () => {
+      const emptyScore: Score = { ...defaultScore, measures: [] };
+      const container = document.createElement('div');
+      renderScorePage(emptyScore, container, 0, { width: 600 });
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('height')).toBe('1570');
+    });
+
+    it('renders any requested page of a multi-page score at fixed height', () => {
+      const measures: Score['measures'] = Array.from({ length: 17 }, (_, i) => ({
+        id: `m-${i}`,
+        timeSignature: [4, 4] as [number, number],
+        notes: [],
+      }));
+      const score: Score = { ...defaultScore, measures };
+      const page1 = document.createElement('div');
+      renderScorePage(score, page1, 0, { width: 600 });
+      const page2 = document.createElement('div');
+      renderScorePage(score, page2, 1, { width: 600 });
+      expect(page1.querySelector('svg')?.getAttribute('height')).toBe('1570');
+      expect(page2.querySelector('svg')?.getAttribute('height')).toBe('1570');
+    });
+
+    it('renders an out-of-range page index as a blank sheet', () => {
+      const container = document.createElement('div');
+      renderScorePage(defaultScore, container, 42, { width: 600 });
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('height')).toBe('1570');
     });
   });
 });

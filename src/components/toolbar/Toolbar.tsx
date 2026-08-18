@@ -7,7 +7,6 @@ import type { DurationType, HandType, StrikeMode } from '@/types/score';
 // a *new* object literal on every call, so Zustand's Object.is snapshot check
 // always fired "changed" -> Maximum update depth exceeded. useShallow compares
 // each field individually, so stable primitives/handlers no longer re-render.
-// `lastNotes ?? []` is also wrapped so it never returns a fresh array each render.
 
 const DURATIONS: ReadonlyArray<DurationType> = ['w', 'h', 'q', '8', '16', '32'];
 const HANDS: ReadonlyArray<HandType> = ['R', 'L', 'BOTH'];
@@ -55,8 +54,6 @@ export const Toolbar = (): ReactNode => {
     setDuration,
     setHand,
     setStrikeMode,
-    toggleNoteHand,
-    removeNote,
     setMeasureTimeSignature,
   } = useScoreStore(
     useShallow((state) => ({
@@ -66,18 +63,13 @@ export const Toolbar = (): ReactNode => {
       setDuration: state.setDuration,
       setHand: state.setHand,
       setStrikeMode: state.setStrikeMode,
-      toggleNoteHand: state.toggleNoteHand,
-      removeNote: state.removeNote,
       setMeasureTimeSignature: state.setMeasureTimeSignature,
     })),
   );
 
-  // Stable refs (the same measure object unless its notes mutate), so these
-  // plain selectors are safe from the object-identity re-render loop.
+  // Stable ref (the same measure object unless its notes mutate), so this
+  // plain selector is safe from the object-identity re-render loop.
   const lastMeasure = useScoreStore((state) => state.score.measures.at(-1) ?? null);
-  const lastNotes = useScoreStore(
-    useShallow((state) => state.score.measures.at(-1)?.notes ?? []),
-  );
 
   return (
     <section className="p-4 border-b bg-white" aria-label="Barra de herramientas">
@@ -154,38 +146,6 @@ export const Toolbar = (): ReactNode => {
           ))}
         </select>
       </fieldset>
-
-      <div className="mt-3">
-        <p className="text-xs text-gray-500 mb-1">Notas del compás actual</p>
-        {lastNotes.length === 0 ? (
-          <span className="text-xs text-gray-400">Sin notas aún</span>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {lastNotes.map((note) => (
-              <li key={note.id} className="flex items-center gap-2 text-sm">
-                <span className="w-4 text-center">#{note.zoneId}</span>
-                <span className="w-10 text-center">{note.duration}</span>
-                <button
-                  type="button"
-                  className={buttonIdle}
-                  aria-label={`Alternar mano (${note.id})`}
-                  onClick={() => toggleNoteHand(note.id)}
-                >
-                  {note.hand}
-                </button>
-                <button
-                  type="button"
-                  className={buttonIdle}
-                  aria-label={`Eliminar nota (${note.id})`}
-                  onClick={() => removeNote(note.id)}
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </section>
   );
 };
